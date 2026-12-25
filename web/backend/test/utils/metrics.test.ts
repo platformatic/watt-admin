@@ -48,6 +48,34 @@ describe('Metrics Tests', () => {
     mock.restoreAll()
   })
 
+  it('getMetrics handles a service that gets more workers', async () => {
+    let workers = 1
+
+    class ScalingClient extends BaseRuntimeApiClient {
+      async getRuntimeApplications () {
+        return {
+          production: false,
+          entrypoint: 'composer',
+          applications: [{ id: 'composer', status: 'ok', workers }]
+        } as RuntimeApplications
+      }
+    }
+
+    mock.module('@platformatic/control', {
+      namedExports: { RuntimeApiClient: ScalingClient }
+    })
+
+    const { getMetrics } = await loadMetricsModule()
+    const fastify = getMockFastify()
+    await getMetrics(fastify)
+    workers = 2
+    await getMetrics(fastify)
+
+    const logger = fastify.log.warn as Mock<FastifyBaseLogger['warn']>
+    assert.strictEqual(logger.mock.calls.length, 0)
+    assert.strictEqual(fastify.loaded.metrics[1234].services.composer[1].dataMem.length, 1)
+  })
+
   it('getMetrics handles runtime client errors gracefully', async () => {
     class ErrorThrowingClient extends BaseRuntimeApiClient {
       async getRuntimes (): Promise<{ pid: number }[]> {

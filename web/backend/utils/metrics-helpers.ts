@@ -79,11 +79,12 @@ export const initServiceMetrics = ({ areMultipleWorkersEnabled, metrics, pid, se
 }): void => {
   if (!metrics[pid].services[serviceId]) {
     metrics[pid].services[serviceId] = { all: initMetricsResponse() }
+  }
 
-    if (areMultipleWorkersEnabled) {
-      for (let i = 0; i < workers; i++) {
-        metrics[pid].services[serviceId][i] = initMetricsResponse()
-      }
+  // The number of workers can grow after the service was first seen
+  if (areMultipleWorkersEnabled) {
+    for (let i = 0; i < workers; i++) {
+      metrics[pid].services[serviceId][i] ??= initMetricsResponse()
     }
   }
 }
